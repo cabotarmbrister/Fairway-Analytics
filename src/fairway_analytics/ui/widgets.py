@@ -5,11 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from datetime import date
 
-from PySide6.QtCore import QDate, QPoint, QRect, QSize, Qt, Signal
+from PySide6.QtCore import QDate, QEvent, QObject, QPoint, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics
 from PySide6.QtWidgets import (
-    QAbstractItemView,
+    QAbstractSpinBox,
     QComboBox,
+    QAbstractItemView,
     QDateEdit,
     QFrame,
     QGraphicsDropShadowEffect,
@@ -539,3 +540,17 @@ def hline() -> QFrame:
     line.setFrameShape(QFrame.Shape.HLine)
     line.setStyleSheet(f"color: {COLORS['border']};")
     return line
+
+
+class WheelGuard(QObject):
+    """Stops dropdowns and number boxes from grabbing the mouse wheel while scrolling a page."""
+
+    def eventFilter(self, obj, event):  # noqa: N802
+        if (
+            event.type() == QEvent.Type.Wheel
+            and isinstance(obj, (QComboBox, QAbstractSpinBox))
+            and not obj.hasFocus()
+        ):
+            event.ignore()
+            return True
+        return False

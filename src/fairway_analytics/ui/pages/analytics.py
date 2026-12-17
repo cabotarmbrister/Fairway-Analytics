@@ -112,7 +112,7 @@ class AnalyticsPage(ScrollPage):
         self.worst_table = make_table()
         c1 = Card("Best rounds", "Ranked by score vs par per 18 holes, so 9- and 18-hole rounds compare fairly.")
         c1.add(self.best_table)
-        c2 = Card("Toughest rounds")
+        c2 = Card("Toughest rounds", "The highest scores vs par per 18 holes, for comparison.")
         c2.add(self.worst_table)
         bw.add(c1)
         bw.add(c2)
@@ -176,7 +176,7 @@ class AnalyticsPage(ScrollPage):
         # 12. Recent vs older + trouble holes
         b.addWidget(label("Recent form & trouble spots", "SectionTitle"))
         g5 = ResponsiveGrid(min_item_width=460, max_columns=2)
-        self.recent_card = Card("Recent vs earlier rounds")
+        self.recent_card = Card("Recent vs earlier rounds", "Your last 10 rounds compared with everything before them.")
         self.recent_table = make_table()
         self.recent_card.add(self.recent_table)
         self.trouble_card = Card("Trouble holes", "Holes played at least twice, ranked by average score vs par.")

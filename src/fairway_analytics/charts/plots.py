@@ -87,13 +87,14 @@ def plot_score_trend(canvas: ChartCanvas, summary: pd.DataFrame, windows: tuple[
         for _, r in s.iterrows()
     ]
     canvas.add_point_hover(ax, x, y, labels)
-    ax.set_title(title)
-    ax.set_ylabel(("Strokes vs par per 18" if series.mixed else "Score") + " (lower = better)")
+    canvas.title(title)
+    ax.set_ylabel("Strokes vs par per 18" if series.mixed else "Score (lower is better)")
     if series.column == "to_par_per18":
         ax.yaxis.set_major_formatter(signed)
+    ax.margins(x=0.03, y=0.16)
     ax.yaxis.set_major_locator(MaxNLocator(integer=True, nbins=6))
     _date_axis(ax)
-    ax.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), ncols=4, borderaxespad=0.3)
+    canvas.legend(ax, ncols=4)
     canvas.draw_idle()
 
 
@@ -127,13 +128,15 @@ def plot_metric_trend(
     labels = [_round_label(r, f"{ylabel}: {value_fmt(r[column])}" if pd.notna(r[column]) else "")
               for _, r in s.iterrows()]
     canvas.add_point_hover(ax, x, y, labels)
-    ax.set_title(title)
+    canvas.title(title)
     ax.set_ylabel(ylabel)
+    ax.margins(x=0.03, y=0.16)
     if is_percent:
-        ax.set_ylim(-3, 103)
+        ax.set_ylim(-8, 108)
+        ax.set_yticks([0, 20, 40, 60, 80, 100])
         ax.yaxis.set_major_formatter(percent)
     _date_axis(ax)
-    ax.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), ncols=2, borderaxespad=0.3)
+    canvas.legend(ax, ncols=2)
     canvas.draw_idle()
 
 
@@ -150,7 +153,8 @@ def plot_monthly_average(canvas: ChartCanvas, monthly: pd.DataFrame, *, title: s
     labels = [f"{m:%B %Y}\nAverage {fmt(v)}\n{int(n)} round{'s' if n != 1 else ''}"
               for m, v, n in zip(monthly["month"], y, monthly["rounds"], strict=False)]
     canvas.add_point_hover(ax, x, y, labels)
-    ax.set_title(title)
+    canvas.title(title)
+    ax.margins(x=0.05, y=0.18)
     ax.set_ylabel(ylabel)
     if signed_axis:
         ax.yaxis.set_major_formatter(signed)
@@ -176,7 +180,7 @@ def plot_outcome_distribution(canvas: ChartCanvas, dist: pd.DataFrame) -> None:
     ax.set_ylim(0, max(10, float(dist["pct"].max()) * 1.18))
     canvas.add_bar_hover(ax, bars, [f"{o}\n{int(n)} holes ({p:.1f}%)"
                                     for o, n, p in zip(dist["outcome"], dist["holes"], dist["pct"], strict=False)])
-    ax.set_title(title)
+    canvas.title(title)
     ax.set_ylabel("Share of holes played")
     canvas.draw_idle()
 
@@ -208,7 +212,7 @@ def plot_score_histogram(canvas: ChartCanvas, summary: pd.DataFrame) -> None:
     ax.text(mean_x, top * 0.98, f"average {mean:.1f}", color=INK_SECONDARY, va="top", ha="center",
             fontsize=9, bbox={"boxstyle": "round,pad=0.3", "fc": "white", "ec": "none"})
     ax.yaxis.set_major_locator(MaxNLocator(integer=True))
-    ax.set_title(title)
+    canvas.title(title)
     ax.set_xlabel("Score")
     ax.set_ylabel("Rounds")
     canvas.draw_idle()
@@ -238,7 +242,7 @@ def plot_course_performance(canvas: ChartCanvas, cp: pd.DataFrame) -> None:
         for _, r in cp.iterrows()
     ]
     canvas.add_bar_hover(ax, list(bars), labels)
-    ax.set_title(title)
+    canvas.title(title)
     ax.set_xlabel("Strokes over par per 18 holes - lower is better")
     canvas.draw_idle()
 
@@ -261,7 +265,7 @@ def plot_par_type(canvas: ChartCanvas, pt: pd.DataFrame) -> None:
         f"Bogey {r['bogey_pct']:.0f}%  |  Double+ {r['double_plus_pct']:.0f}%"
         for _, r in pt.iterrows()
     ])
-    ax.set_title(title)
+    canvas.title(title)
     ax.set_ylabel("Strokes over par per hole")
     canvas.draw_idle()
 
@@ -280,8 +284,8 @@ def plot_consistency(canvas: ChartCanvas, summary: pd.DataFrame, window: int = 1
         f"{_fmt_date(d)}\nStandard deviation {v:.1f} strokes\n(previous {window} rounds, per 18 holes)"
         for d, v in zip(s["date"][mask], sd[mask], strict=False)
     ])
-    ax.set_ylim(bottom=0)
-    ax.set_title(title)
+    ax.set_ylim(0, float(np.nanmax(sd)) * 1.2)
+    canvas.title(title)
     ax.set_ylabel("Std. deviation (strokes per 18)\nlower = more consistent")
     _date_axis(ax)
     canvas.draw_idle()
@@ -307,12 +311,13 @@ def plot_penalties(canvas: ChartCanvas, summary: pd.DataFrame, window: int = 5) 
                      + (f" ({int(r['penalties'])} total)" if pd.notna(r["penalties"]) else ""))
         for _, r in s.iterrows()
     ])
-    ax.set_ylim(bottom=0)
+    ax.set_ylim(0, max(2.0, float(np.nanmax(y)) * 1.18))
+    ax.margins(x=0.03)
     ax.yaxis.set_major_locator(MaxNLocator(integer=True))
-    ax.set_title(title)
+    canvas.title(title)
     ax.set_ylabel("Penalty strokes")
     _date_axis(ax)
-    ax.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), ncols=2, borderaxespad=0.3)
+    canvas.legend(ax, ncols=2)
     canvas.draw_idle()
 
 
@@ -340,9 +345,9 @@ def plot_hole_by_hole(canvas: ChartCanvas, holes: pd.DataFrame) -> None:
         for (_, r), o in zip(h.iterrows(), outcomes, strict=False)
     ])
     present = [o for o in OUTCOME_ORDER if o in outcomes]
-    ax.legend(handles=[Patch(color=OUTCOME_COLORS[o], label=o) for o in present],
-              loc="upper left", ncols=len(present), bbox_to_anchor=(0, 1.02))
-    ax.set_title("Hole by hole", pad=24)
+    canvas.legend(ax, handles=[Patch(color=OUTCOME_COLORS[o], label=o) for o in present],
+                  ncols=len(present))
+    canvas.title("Hole by hole")
     canvas.draw_idle()
 
 

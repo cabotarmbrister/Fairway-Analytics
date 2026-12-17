@@ -50,6 +50,10 @@ class ChartCanvas(FigureCanvasQTAgg):
         self.mpl_connect("motion_notify_event", self._on_move)
         self.mpl_connect("figure_leave_event", lambda _e: self._hide())
 
+    def wheelEvent(self, event) -> None:  # noqa: N802
+        # Matplotlib's canvas swallows wheel events; pass them to the scroll area instead.
+        event.ignore()
+
     # ------------------------------------------------------------- building
     def reset(self) -> Axes:
         """Clear the figure and return a fresh single Axes."""
@@ -67,11 +71,25 @@ class ChartCanvas(FigureCanvasQTAgg):
     def add_bar_hover(self, ax: Axes, bars: Sequence[Rectangle], labels: Sequence[str]) -> None:
         self._bars.append(_BarTarget(ax, list(bars), list(labels)))
 
+    def title(self, text: str) -> None:
+        """Chart title at the figure's left edge, so it lines up with the card's own text."""
+        self.figure.suptitle(text, x=0.012, ha="left", fontsize=11, fontweight="bold", color=INK)
+
+    def legend(self, ax: Axes, handles: Sequence | None = None, ncols: int = 4) -> None:
+        """Legend in its own row beneath the plot (never overlaps the title or data)."""
+        h, labels = ax.get_legend_handles_labels() if handles is None else (handles, None)
+        if labels is not None:
+            seen = dict(zip(labels, h, strict=False))  # drop duplicate entries
+            self.figure.legend(list(seen.values()), list(seen.keys()), loc="outside lower center",
+                               ncols=ncols, frameon=False)
+        else:
+            self.figure.legend(handles=h, loc="outside lower center", ncols=ncols, frameon=False)
+
     def show_message(self, title: str, message: str) -> None:
         """Render a friendly 'not enough data' placeholder instead of a chart."""
         ax = self.reset()
         ax.set_axis_off()
-        ax.set_title(title)
+        self.title(title)
         ax.text(0.5, 0.45, message, ha="center", va="center", color=INK_SECONDARY,
                 fontsize=10, wrap=True, transform=ax.transAxes)
         self.draw_idle()

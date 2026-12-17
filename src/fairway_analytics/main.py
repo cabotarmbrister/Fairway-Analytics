@@ -18,6 +18,9 @@ from fairway_analytics.utils.paths import data_dir, database_path, resource_path
 log = logging.getLogger("fairway_analytics")
 
 
+from fairway_analytics.ui.widgets import WheelGuard  # noqa: E402
+
+
 def _setup_logging() -> None:
     logging.basicConfig(
         filename=str(data_dir() / "fairway_analytics.log"),
@@ -58,6 +61,8 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationVersion(__version__)
     app.setOrganizationName(APP_ID)
     app.setStyle("Fusion")
+    app._wheel_guard = WheelGuard(app)  # type: ignore[attr-defined]
+    app.installEventFilter(app._wheel_guard)  # type: ignore[attr-defined]
     app.setFont(QFont("Segoe UI", 10))
     icon_file = resource_path("icon.png")
     if icon_file.exists():
