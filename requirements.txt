@@ -1,0 +1,6 @@
+# Runtime dependencies (all free, open-source, offline).
+PySide6>=6.6
+SQLAlchemy>=2.0
+pandas>=2.1
+openpyxl>=3.1
+matplotlib>=3.8
