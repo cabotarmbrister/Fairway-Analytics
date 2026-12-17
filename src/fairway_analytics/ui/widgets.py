@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 from datetime import date
 
 from PySide6.QtCore import QDate, QPoint, QRect, QSize, Qt, Signal
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QFont, QFontMetrics
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -159,6 +159,31 @@ class Banner(QFrame):
             lay.addWidget(button(action_text, on_click=on_action))
 
 
+class _FittedLabel(QLabel):
+    """Word-wrapped label of fixed width that always reserves enough height.
+
+    Wrapped labels in centred layouts are otherwise clipped, because the height
+    must be measured with the final font, which only exists once shown.
+    """
+
+    POINT_SIZE = 10.5
+
+    def __init__(self, text: str, width: int = 520) -> None:
+        super().__init__(text)
+        self.setWordWrap(True)
+        self.setFixedWidth(width)
+        # The stylesheet sets the same family/size, so the metrics measured here
+        # match what is drawn. Measuring directly avoids depending on layout events.
+        font = QFont("Segoe UI")
+        font.setPointSizeF(self.POINT_SIZE)
+        self.setFont(font)
+        self.setStyleSheet(f"color: {COLORS['ink']}; font-size: {self.POINT_SIZE}pt;")
+        rect = QFontMetrics(font).boundingRect(
+            0, 0, width, 10_000, int(Qt.TextFlag.TextWordWrap | Qt.AlignmentFlag.AlignCenter), text
+        )
+        self.setMinimumHeight(rect.height() + 16)
+
+
 class EmptyState(QFrame):
     def __init__(self, title: str, message: str, actions: Sequence[tuple[str, str | None, Callable[[], object]]] = ()) -> None:
         super().__init__()
@@ -174,13 +199,8 @@ class EmptyState(QFrame):
         t = label(title, "EmptyTitle")
         t.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(t)
-        m = label(message, "Muted", wrap=True)
+        m = _FittedLabel(message)
         m.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        m.setStyleSheet(f"color: {COLORS['ink']}; font-size: 10.5pt;")
-        # Wrapped labels inside centred layouts get clipped unless their height is
-        # computed from a known width.
-        m.setFixedWidth(520)
-        m.setMinimumHeight(m.heightForWidth(520) + 6)
         lay.addWidget(m, 0, Qt.AlignmentFlag.AlignHCenter)
         if actions:
             row = QHBoxLayout()
