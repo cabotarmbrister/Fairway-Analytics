@@ -176,7 +176,11 @@ class EmptyState(QFrame):
         lay.addWidget(t)
         m = label(message, "Muted", wrap=True)
         m.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        m.setMaximumWidth(560)
+        m.setStyleSheet(f"color: {COLORS['ink']}; font-size: 10.5pt;")
+        # Wrapped labels inside centred layouts get clipped unless their height is
+        # computed from a known width.
+        m.setFixedWidth(520)
+        m.setMinimumHeight(m.heightForWidth(520) + 6)
         lay.addWidget(m, 0, Qt.AlignmentFlag.AlignHCenter)
         if actions:
             row = QHBoxLayout()
